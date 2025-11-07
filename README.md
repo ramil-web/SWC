@@ -15,7 +15,7 @@
 
 ### Клонируй репозиторий и скопируй `.env`
 ```bash
-git clone https://github.com/yourusername/yourproject.git
-cd yourproject
+git clone https://github.com/ramil-web/SWC.git
+cd SWC
 cp .env.example .env
 
