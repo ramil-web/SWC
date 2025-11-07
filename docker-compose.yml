@@ -1,0 +1,77 @@
+version: '3.9'
+
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: swc_app
+        restart: unless-stopped
+        volumes:
+            - .:/var/www/html
+            - ./storage:/var/www/html/storage
+        ports:
+            - "8000:8000"
+        environment:
+            APP_ENV: local
+            APP_DEBUG: 1
+            APP_KEY: ${APP_KEY}
+            APP_URL: ${APP_URL}
+            DB_CONNECTION: pgsql
+            DB_HOST: db
+            DB_PORT: 5432
+            DB_DATABASE: ${DB_DATABASE}
+            DB_USERNAME: ${DB_USERNAME}
+            DB_PASSWORD: ${DB_PASSWORD}
+            QUEUE_CONNECTION: database
+            CACHE_STORE: database
+            FILESYSTEM_DISK: public
+        depends_on:
+            - db
+            - redis
+        command: >
+            sh -c "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"
+
+    db:
+        image: postgres:16
+        container_name: swc_db
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_DATABASE}
+            POSTGRES_USER: ${DB_USERNAME}
+            POSTGRES_PASSWORD: ${DB_PASSWORD}
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        ports:
+            - "5432:5432"
+
+    redis:
+        image: redis:alpine
+        container_name: swc_redis
+        restart: unless-stopped
+        ports:
+            - "6379:6379"
+
+    queue:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: swc_queue
+        restart: unless-stopped
+        volumes:
+            - .:/var/www/html
+        depends_on:
+            - db
+            - redis
+        command: php artisan queue:work --tries=3 --sleep=1
+
+    mailhog:
+        image: mailhog/mailhog
+        container_name: swc_mailhog
+        restart: unless-stopped
+        ports:
+            - "8025:8025" # Web UI
+            - "1025:1025" # SMTP port
+
+volumes:
+    pgdata:
